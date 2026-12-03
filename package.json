@@ -1,0 +1,16 @@
+{
+  "name": "tanvir-gen-render-terminal",
+  "version": "2.0.0",
+  "description": "Web terminal bridge for app.py on Render",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

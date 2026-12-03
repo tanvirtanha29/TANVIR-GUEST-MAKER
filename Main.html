@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TANVIR GEN // MOBILE CYBER TERMINAL</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #03060c;
+      --panel-bg: rgba(9, 16, 30, 0.9);
+      --term-bg: rgba(4, 8, 16, 0.96);
+      --card-bg: rgba(12, 22, 42, 0.85);
+      --neon-cyan: #00f3ff;
+      --neon-green: #00ff88;
+      --neon-purple: #b829ff;
+      --neon-red: #ff2a5f;
+      --neon-yellow: #ffd000;
+      --text-main: #e2e8f0;
+      --text-dim: #7c8ca8;
+      --border-glow: rgba(0, 243, 255, 0.32);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Fira Code', monospace;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 10px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #matrixCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 0; opacity: 0.18; pointer-events: none;
+    }
+
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(85px);
+      z-index: 0; pointer-events: none; animation: floatOrb 9s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 240px; height: 240px; background: rgba(0, 243, 255, 0.16); top: -40px; left: -40px; }
+    .orb-2 { width: 260px; height: 260px; background: rgba(184, 41, 255, 0.15); bottom: -50px; right: -40px; animation-delay: -4s; }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(20px, 20px) scale(1.1); }
+    }
+
+    .cyber-shell {
+      position: relative; z-index: 2; width: 100%; max-width: 1020px;
+      background: var(--panel-bg); backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glow); border-radius: 14px;
+      box-shadow: 0 0 35px rgba(0, 243, 255, 0.12);
+      overflow: hidden; animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1); margin-bottom: 14px;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .cyber-header {
+      background: linear-gradient(90deg, rgba(0,243,255,0.1), rgba(184,41,255,0.1));
+      padding: 12px 14px; border-bottom: 1px solid var(--border-glow);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .pulse-dot {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: var(--neon-green); box-shadow: 0 0 12px var(--neon-green);
+      animation: pulseAnim 1.5s infinite; flex-shrink: 0;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.65; }
+    }
+
+    .brand h1 {
+      font-family: 'Orbitron', sans-serif; font-size: clamp(13px, 3.8vw, 17px); letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .header-right { display: flex; align-items: center; gap: 8px; }
+
+    .status-pill {
+      font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: rgba(0, 255, 136, 0.12); color: var(--neon-green);
+      border: 1px solid rgba(0, 255, 136, 0.35); white-space: nowrap;
+    }
+
+    .status-pill.running {
+      background: rgba(255, 208, 0, 0.15); color: var(--neon-yellow);
+      border-color: rgba(255, 208, 0, 0.45); animation: pulseAnim 1s infinite;
+    }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 10px 14px; background: rgba(5, 10, 20, 0.65);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .stat-box {
+      background: var(--card-bg); border: 1px solid rgba(0, 243, 255, 0.15);
+      border-radius: 10px; padding: 8px 10px; transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .stat-box:hover { transform: translateY(-2px); border-color: var(--neon-cyan); }
+    .stat-lbl { font-size: 9px; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.7px; }
+    .stat-num { font-family: 'Orbitron', sans-serif; font-size: clamp(13px, 3.6vw, 17px); font-weight: 800; color: var(--neon-cyan); margin-top: 2px; }
+    .stat-num.green { color: var(--neon-green); }
+    .stat-num.purple { color: var(--neon-purple); }
+    .stat-num.yellow { color: var(--neon-yellow); }
+
+    .controls-panel {
+      padding: 12px 14px; background: rgba(7, 12, 22, 0.9);
+      border-bottom: 1px solid rgba(0, 243, 255, 0.15); display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .inputs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .field-card {
+      background: #040812; border: 1px solid rgba(0, 243, 255, 0.25);
+      border-radius: 9px; padding: 7px 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+
+    .field-card label { font-size: 10px; color: var(--neon-cyan); font-weight: 700; letter-spacing: 0.6px; }
+
+    select, input[type="number"] {
+      background: transparent; border: none; color: #fff;
+      font-family: 'Fira Code', monospace; font-size: 13px; width: 100%; outline: none;
+    }
+    select option { background: #09101e; color: #fff; }
+
+    .btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    .btn {
+      padding: 9px 10px; border-radius: 9px; font-family: 'Orbitron', sans-serif;
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer;
+      border: 1px solid transparent; transition: all 0.18s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.95); }
+
+    .btn-run {
+      background: linear-gradient(135deg, #00f3ff, #00ff88);
+      color: #020813; box-shadow: 0 0 16px rgba(0, 243, 255, 0.3);
+    }
+
+    .btn-stop {
+      background: rgba(255, 42, 95, 0.15); color: var(--neon-red);
+      border-color: rgba(255, 42, 95, 0.45);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05); color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .btn-ghost:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+    .progress-bar-wrap { width: 100%; height: 4px; background: #050912; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-green));
+      background-size: 200% 100%; animation: flowGrad 2s linear infinite; transition: width 0.35s ease;
+    }
+
+    @keyframes flowGrad {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .term-box { position: relative; background: var(--term-bg); }
+    .term-box::after {
+      content: ""; position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 1px, transparent 1px, transparent 3px);
+      pointer-events: none;
+    }
+
+    .term-screen {
+      height: 240px; overflow-y: auto; padding: 12px 14px;
+      font-size: 12px; line-height: 1.55; scroll-behavior: smooth;
+    }
+
+    .log-line { margin-bottom: 4px; animation: fadeSlide 0.2s ease-out; word-break: break-word; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+
+    .l-time { color: #475569; font-size: 10.5px; margin-right: 6px; }
+    .c-cyan { color: var(--neon-cyan); }
+    .c-green { color: var(--neon-green); }
+    .c-yellow { color: var(--neon-yellow); }
+    .c-red { color: var(--neon-red); }
+    .c-purple { color: var(--neon-purple); }
+    .c-dim { color: #64748b; }
+
+    .accounts-section {
+      padding: 12px 14px; background: rgba(6, 11, 21, 0.92);
+      border-top: 1px solid rgba(0, 243, 255, 0.2);
+    }
+
+    .acc-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; flex-wrap: wrap; gap: 8px;
+    }
+
+    .acc-title { font-family: 'Orbitron', sans-serif; font-size: 12px; color: var(--neon-green); letter-spacing: 0.7px; }
+    .acc-actions { display: flex; gap: 6px; }
+
+    .acc-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 10px; max-height: 290px; overflow-y: auto; padding-right: 2px;
+    }
+
+    .acc-card {
+      background: var(--card-bg); border: 1px solid rgba(0, 255, 136, 0.25);
+      border-radius: 10px; padding: 10px 12px; font-size: 11.5px; line-height: 1.55;
+      animation: cardPop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes cardPop { from { opacity: 0; transform: scale(0.95) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+    .acc-top {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 5px; margin-bottom: 6px;
+    }
+
+    .acc-badge { font-size: 10px; font-weight: 700; color: var(--neon-cyan); }
+
+    .copy-mini {
+      background: rgba(0, 243, 255, 0.14); color: var(--neon-cyan);
+      border: 1px solid rgba(0, 243, 255, 0.35); border-radius: 6px;
+      padding: 3px 8px; font-size: 10px; font-family: 'Fira Code', monospace; cursor: pointer;
+    }
+    .copy-mini:active { transform: scale(0.94); }
+
+    .acc-row span.k { color: var(--text-dim); }
+    .acc-row span.v-name { color: var(--neon-green); font-weight: 700; }
+    .acc-row span.v-uid { color: var(--neon-cyan); font-weight: 600; }
+    .acc-row span.v-pass { color: var(--neon-yellow); word-break: break-all; }
+
+    .cli-bar {
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      background: #050914; border-top: 1px solid rgba(0, 243, 255, 0.2);
+    }
+
+    .cli-tag { color: var(--neon-green); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+
+    .cli-input {
+      flex: 1; background: transparent; border: none; color: #fff;
+      font-family: 'Fira Code', monospace; font-size: 12.5px; outline: none; min-width: 0;
+    }
+
+    .footer-bar {
+      padding: 8px 14px; background: #03060c; border-top: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-dim);
+      flex-wrap: wrap; gap: 6px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 6px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 8px 10px; }
+      .btn-row { grid-template-columns: repeat(2, 1fr); }
+      .term-screen { height: 200px; font-size: 11px; }
+      .acc-list { grid-template-columns: 1fr; max-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrixCanvas"></canvas>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="cyber-shell">
+    <div class="cyber-header">
+      <div class="brand">
+        <div class="pulse-dot"></div>
+        <h1>TANVIR GEN // PRO</h1>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-ghost" id="sfxBtn" onclick="toggleSfx()" style="padding: 5px 9px; font-size: 10px;">🔊 SFX</button>
+        <div class="status-pill" id="statusPill">● READY</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-lbl">Generated</div>
+        <div class="stat-num green" id="sGen">0 / 0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Region</div>
+        <div class="stat-num" id="sReg">BD</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Workers</div>
+        <div class="stat-num purple" id="sWork">40</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">Progress</div>
+        <div class="stat-num yellow" id="sPct">0%</div>
+      </div>
+    </div>
+
+    <div class="controls-panel">
+      <div class="inputs-row">
+        <div class="field-card">
+          <label for="srvSelect">SERVER</label>
+          <select id="srvSelect" onchange="onServerChange()">
+            <option value="1">1 — BD (Bangladesh)</option>
+            <option value="2">2 — IND (India)</option>
+          </select>
+        </div>
+        <div class="field-card">
+          <label for="cntInput">HOW MANY ACCOUNTS?</label>
+          <input type="number" id="cntInput" min="1" max="500" value="5" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-run" onclick="startGen()">⚡ RUN</button>
+        <button class="btn btn-stop" onclick="stopGen()">✖ STOP</button>
+        <button class="btn btn-ghost" onclick="clearAll()">⌫ CLEAR</button>
+        <button class="btn btn-ghost" onclick="downloadTxt()">⬇ SAVE .TXT</button>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progFill"></div>
+    </div>
+
+    <div class="term-box">
+      <div class="term-screen" id="termScreen"></div>
+    </div>
+
+    <div class="accounts-section">
+      <div class="acc-header">
+        <div class="acc-title">📦 GENERATED ACCOUNTS (NAME • UID • PASS)</div>
+        <div class="acc-actions">
+          <button class="copy-mini" onclick="copyAllAccounts()">📋 COPY ALL</button>
+        </div>
+      </div>
+      <div class="acc-list" id="accList">
+        <div class="c-dim" style="font-size: 12px;">এখনো কোনো অ্যাকাউন্ট জেনারেট হয়নি। RUN চাপলে Name, UID ও Password এখানে দেখাবে।</div>
+      </div>
+    </div>
+
+    <div class="cli-bar">
+      <span class="cli-tag">tanvir@gen:~$</span>
+      <input
+        type="text"
+        class="cli-input"
+        id="cliInput"
+        placeholder="কমান্ড লিখুন (run, stop, clear, help) অথবা app.py ইনপুট দিন..."
+        onkeydown="if(event.key==='Enter') sendCli()"
+      />
+      <button class="btn btn-ghost" onclick="sendCli()" style="padding: 6px 10px; font-size: 10px;">SEND</button>
+    </div>
+
+    <div class="footer-bar">
+      <span>OWNER: @tanvir2vai | ROOT DEPLOY</span>
+      <span id="liveClock">00:00:00</span>
+    </div>
+  </div>
+
+  <script>
+    const cvs = document.getElementById("matrixCanvas");
+    const c2d = cvs.getContext("2d");
+    function resizeCvs() { cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
+    resizeCvs();
+    window.addEventListener("resize", resizeCvs);
+
+    const sym = "01TANVIRGENAARAV@#$*";
+    const fSz = 13;
+    let cols = Math.floor(cvs.width / fSz);
+    let drp = Array(cols).fill(1);
+    setInterval(() => {
+      c2d.fillStyle = "rgba(3, 6, 12, 0.08)";
+      c2d.fillRect(0, 0, cvs.width, cvs.height);
+      c2d.fillStyle = "#00f3ff";
+      c2d.font = fSz + "px monospace";
+      cols = Math.floor(cvs.width / fSz);
+      if (drp.length !== cols) drp = Array(cols).fill(1);
+      for (let i = 0; i < drp.length; i++) {
+        c2d.fillText(sym[Math.floor(Math.random() * sym.length)], i * fSz, drp[i] * fSz);
+        if (drp[i] * fSz > cvs.height && Math.random() > 0.975) drp[i] = 0;
+        drp[i]++;
+      }
+    }, 50);
+
+    let sfxOn = true;
+    const actx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(freq = 660, dur = 0.05, type = "sine") {
+      if (!sfxOn) return;
+      try {
+        if (actx.state === "suspended") actx.resume();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.035, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + dur);
+      } catch (e) {}
+    }
+    function toggleSfx() {
+      sfxOn = !sfxOn;
+      document.getElementById("sfxBtn").textContent = sfxOn ? "🔊 SFX" : "🔇 MUTE";
+      beep(820, 0.07);
+    }
+
+    const termScreen = document.getElementById("termScreen");
+    const accList = document.getElementById("accList");
+    const statusPill = document.getElementById("statusPill");
+    const progFill = document.getElementById("progFill");
+
+    let ws = null;
+    let isBackendConnected = false;
+    let previewTimer = null;
+    let genCount = 0;
+    let targetCount = 0;
+    let accountsData = [];
+
+    function nowT() { return new Date().toTimeString().split(" ")[0]; }
+    setInterval(() => { document.getElementById("liveClock").textContent = "TIME: " + nowT(); }, 1000);
+
+    function logLine(msg, cls = "") {
+      const d = document.createElement("div");
+      d.className = "log-line";
+      d.innerHTML = `<span class="l-time">[${nowT()}]</span><span class="${cls}">${escapeHtml(msg)}</span>`;
+      termScreen.appendChild(d);
+      termScreen.scrollTop = termScreen.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function onServerChange() {
+      const v = document.getElementById("srvSelect").value;
+      document.getElementById("sReg").textContent = v === "2" ? "IND" : "BD";
+      beep(520, 0.04);
+    }
+
+    function updateStats() {
+      document.getElementById("sGen").textContent = `${genCount} / ${targetCount}`;
+      const pct = targetCount > 0 ? Math.min(100, Math.round((genCount / targetCount) * 100)) : 0;
+      document.getElementById("sPct").textContent = pct + "%";
+      progFill.style.width = pct + "%";
+    }
+
+    function renderAccountCard(acc) {
+      if (accountsData.length === 1) accList.innerHTML = "";
+      const idx = accountsData.length;
+      const card = document.createElement("div");
+      card.className = "acc-card";
+      const safePayload = encodeURIComponent(JSON.stringify(acc));
+      card.innerHTML = `
+        <div class="acc-top">
+          <span class="acc-badge">#${idx} • ${escapeHtml(acc.region || "BD")}</span>
+          <button class="copy-mini" onclick="copyByEncoded('${safePayload}')">COPY</button>
+        </div>
+        <div class="acc-row"><span class="k">NAME: </span><span class="v-name">${escapeHtml(acc.name)}</span></div>
+        <div class="acc-row"><span class="k">UID: </span><span class="v-uid">${escapeHtml(acc.uid || "-")}</span></div>
+        <div class="acc-row"><span class="k">GAME_UID: </span><span class="v-uid">${escapeHtml(acc.gameUid || "-")}</span></div>
+        <div class="acc-row"><span class="k">PASS: </span><span class="v-pass">${escapeHtml(acc.password)}</span></div>
+      `;
+      accList.prepend(card);
+    }
+
+    function copyByEncoded(encoded) {
+      const acc = JSON.parse(decodeURIComponent(encoded));
+      beep(780, 0.05);
+      const txt = `NAME: ${acc.name} | UID: ${acc.uid} | GAME_UID: ${acc.gameUid} | PASS: ${acc.password} | REGION: ${acc.region}`;
+      navigator.clipboard?.writeText(txt).then(() => {
+        logLine(`📋 Copied: ${acc.name} (${acc.uid})`, "c-cyan");
+      });
+    }
+
+    function copyAllAccounts() {
+      if (!accountsData.length) return;
+      beep(860, 0.06);
+      const allTxt = accountsData.map(a =>
+        `NAME: ${a.name} | UID: ${a.uid} | GAME_UID: ${a.gameUid} | PASS: ${a.password} | REGION: ${a.region}`
+      ).join("\n");
+      navigator.clipboard?.writeText(allTxt).then(() => {
+        logLine(`📋 All ${accountsData.length} accounts copied!`, "c-green");
+      });
+    }
+
+    function downloadTxt() {
+      const reg = document.getElementById("sReg").textContent;
+      if (isBackendConnected) {
+        window.open(`/download/${reg}`, "_blank");
+        return;
+      }
+      if (!accountsData.length) {
+        logLine("[!] ডাউনলোড করার মতো কোনো অ্যাকাউন্ট নেই।", "c-yellow");
+        return;
+      }
+      const content = accountsData.map(a =>
+        `NAME: ${a.name} | UID: ${a.uid} | GAME_UID: ${a.gameUid} | PASS: ${a.password} | REGION: ${a.region}`
+      ).join("\n");
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tanvir_accounts_${reg.toLowerCase()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function connectWs() {
+      if (!location.host) {
+        logLine("👑 TANVIR GEN — Static Preview Mode (Render-এ দিলে লাইভ app.py চলবে)", "c-cyan");
+        return;
+      }
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}`);
+
+      ws.onopen = () => {
+        isBackendConnected = true;
+        logLine("[✔] WebSocket Connected to Server.", "c-green");
+      };
+
+      ws.onclose = () => {
+        isBackendConnected = false;
+        logLine("[!] WebSocket disconnected. Reconnecting...", "c-yellow");
+        setTimeout(connectWs, 2500);
+      };
+
+      ws.onmessage = evt => {
+        try {
+          const data = JSON.parse(evt.data);
+          if (data.type === "log") {
+            logLine(data.text, data.level ? `c-${data.level}` : "");
+          } else if (data.type === "status") {
+            if (data.state === "running") {
+              statusPill.classList.add("running");
+              statusPill.textContent = "● RUNNING";
+              if (data.target) { targetCount = data.target; genCount = 0; updateStats(); }
+            } else {
+              statusPill.classList.remove("running");
+              statusPill.textContent = data.state === "stopped" ? "● STOPPED" : "● READY";
+            }
+          } else if (data.type === "account") {
+            accountsData.push(data.account);
+            genCount = accountsData.length;
+            updateStats();
+            renderAccountCard(data.account);
+            beep(660, 0.05);
+          } else if (data.type === "history" && Array.isArray(data.accounts)) {
+            accountsData = data.accounts;
+            genCount = accountsData.length;
+            targetCount = Math.max(targetCount, genCount);
+            updateStats();
+            accList.innerHTML = "";
+            accountsData.forEach(a => renderAccountCard(a));
+          } else if (data.type === "accounts_cleared") {
+            accountsData = [];
+            genCount = 0;
+            updateStats();
+            accList.innerHTML = `<div class="c-dim" style="font-size: 12px;">ক্লিয়ার করা হয়েছে।</div>`;
+          }
+        } catch (_) {}
+      };
+    }
+
+    function startGen() {
+      const srv = document.getElementById("srvSelect").value;
+      const cnt = Math.max(1, parseInt(document.getElementById("cntInput").value || "1", 10));
+      beep(740, 0.09, "triangle");
+
+      if (isBackendConnected && ws && ws.readyState === WebSocket.OPEN) {
+        targetCount = cnt;
+        genCount = 0;
+        updateStats();
+        ws.send(JSON.stringify({ action: "run", server: srv, count: cnt }));
+        return;
+      }
+
+      // Fallback local preview when opened without server
+      if (previewTimer) clearInterval(previewTimer);
+      const reg = srv === "2" ? "IND" : "BD";
+      targetCount = cnt; genCount = 0; updateStats();
+      statusPill.classList.add("running"); statusPill.textContent = "● PREVIEW";
+      logLine(`[*] Preview mode -> Region: ${reg} | Target: ${cnt}`, "c-yellow");
+      const rand = (n, p = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") =>
+        Array.from({ length: n }, () => p[Math.floor(Math.random() * p.length)]).join("");
+
+      previewTimer = setInterval(() => {
+        if (genCount >= targetCount) {
+          clearInterval(previewTimer); previewTimer = null;
+          statusPill.classList.remove("running"); statusPill.textContent = "● DONE";
+          return;
+        }
+        genCount++; updateStats();
+        const acc = {
+          name: "TANVIR-" + rand(5),
+          uid: rand(9, "1234567890"),
+          gameUid: rand(10, "1234567890"),
+          password: "TANVIR-" + rand(20),
+          region: reg
+        };
+        accountsData.push(acc);
+        renderAccountCard(acc);
+        logLine(`✔ [${genCount}/${targetCount}] ${acc.name} | UID:${acc.uid} | PASS:${acc.password}`, "c-green");
+      }, 650);
+    }
+
+    function stopGen() {
+      beep(280, 0.12, "sawtooth");
+      if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+      if (isBackendConnected && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: "stop" }));
+      } else {
+        statusPill.classList.remove("running"); statusPill.textContent = "● STOPPED";
+        logLine("[!] Stopped.", "c-red");
+      }
+    }
+
+    function clearAll() {
+      stopGen();
+      beep(440, 0.05);
+      termScreen.innerHTML = "";
+      accountsData = []; genCount = 0; targetCount = 0; updateStats();
+      accList.innerHTML = `<div class="c-dim" style="font-size: 12px;">ক্লিয়ার করা হয়েছে।</div>`;
+      if (isBackendConnected && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: "clear_accounts" }));
+      }
+    }
+
+    function sendCli() {
+      const inp = document.getElementById("cliInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      beep(580, 0.04);
+      const c = val.toLowerCase();
+      if (c === "help") { logLine("Commands: run, stop, clear, help", "c-yellow"); return; }
+      if (c === "run") { startGen(); return; }
+      if (c === "stop") { stopGen(); return; }
+      if (c === "clear") { clearAll(); return; }
+
+      if (isBackendConnected && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ action: "stdin", input: val }));
+      } else {
+        logLine(`$ ${val}`, "c-cyan");
+      }
+    }
+
+    connectWs();
+  </script>
+</body>
+</html>
